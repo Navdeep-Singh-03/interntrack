@@ -1,101 +1,130 @@
 # InternTrack
 
-InternTrack is a full-stack internship application tracker. Users can create an account, manage their own internship applications, and use a simple AI Job-Fit Assistant to compare saved resume notes with a job description.
+InternTrack is a full-stack internship tracker. I built it to keep internship applications in one place and added a few AI features to make job searching more useful.
 
-## Live demo
+## Live project
 
 - App: https://interntrack-umber.vercel.app
-- API docs: https://interntrack-gbx7.onrender.com/docs
+- API documentation: https://interntrack-gbx7.onrender.com/docs
 
-> The backend uses Render’s free tier, so the first request after inactivity can take around a minute while the server wakes up.
+The backend is hosted on Render's free tier. If it has been inactive, the first request can take around a minute while it starts again.
 
-### Test accounts
+## What it can do
 
-- Email: `tom@email.com`  
-  Password: `Tom@1234`
+- Create an account and log in securely with JWT authentication
+- Add, edit, delete, search, and filter internship applications
+- See dashboard counts for each application status
+- Save profile notes and check how well they match a pasted job description
+- Save preferences such as skills, graduation year, preferred roles, locations, and minimum stipend
+- Search 120 demo internship listings using semantic search
+- Rank listings using meaning similarity, matching skills, and saved preferences
+- Chat with an AI assistant to search jobs, view preferences, view tracked applications, and save a job to the tracker
+- Clear chat history without deleting preferences
 
-- Email: `alice@email.com`  
-  Password: `Alice@1234`
+## Tech used
 
-## Features
+- Frontend: React, Vite, JavaScript, CSS, and `fetch()`
+- Backend: FastAPI, SQLAlchemy, PostgreSQL, Pydantic, JWT, and bcrypt
+- AI: Google Gemini API
+- Deployment: Vercel (frontend), Render (backend), and Neon PostgreSQL
 
-- User registration and login
-- JWT-based authentication
-- Users can only view and manage their own applications
-- Add, edit, delete, and track internship applications
-- Filter applications by status
-- Dashboard showing total, applied, interview, offer, and rejected applications
-- Save resume or profile notes
-- AI Job-Fit Assistant for comparing a job description with saved resume notes
-
-## Tech stack
-
-### Frontend
-
-- React
-- Vite
-- JavaScript
-- CSS
-- `fetch()` for API calls
-
-### Backend
-
-- FastAPI
-- SQLAlchemy
-- PostgreSQL
-- Pydantic
-- PyJWT
-- bcrypt
-- Google Gemini API
-
-### Deployment
-
-- Frontend: Vercel
-- Backend: Render
-- Database: Neon PostgreSQL
-
-## AI Job-Fit Assistant
-
-The Job-Fit Assistant is a small RAG-based feature.
-
-A user can save notes from their resume, such as skills, projects, coursework, or experience. Then they can paste a job description to get a match score, strengths, missing skills, and improvement suggestions.
-
-The flow is kept simple:
-
-1. The user saves resume or profile notes.
-2. The backend splits saved notes into smaller chunks.
-3. Gemini embeddings are created for the job description and note chunks.
-4. Cosine similarity is used to find the most relevant note chunks.
-5. The relevant chunks and job description are sent to Gemini.
-6. Gemini returns a match score and suggestions, which are shown in the React UI.
-
-This project does not use a vector database or a large RAG framework. It uses a simple in-memory similarity comparison, which is easier to understand and suitable for a small project.
-
-## Project structure
+## Folder structure
 
 ```text
 InternTrack/
 ├── backend/
-│   ├── auth.py
-│   ├── database.py
 │   ├── main.py
-│   ├── models.py
-│   ├── schemas.py
+│   ├── agent.py
+│   ├── job_search.py
 │   ├── simple_rag.py
-│   ├── requirements.txt
-│   └── .env.example
-│
+│   ├── models.py
+│   └── requirements.txt
 ├── frontend/
-│   ├── src/
-│   │   ├── api.js
-│   │   ├── App.jsx
-│   │   ├── AuthPage.jsx
-│   │   ├── Dashboard.jsx
-│   │   ├── ApplicationForm.jsx
-│   │   ├── JobFitAssistant.jsx
-│   │   └── styles.css
-│   ├── package.json
-│   └── vite.config.js
-│
-├── .gitignore
-└── README.md
+│   └── src/
+│       ├── Dashboard.jsx
+│       ├── DiscoverInternships.jsx
+│       ├── InternshipAgent.jsx
+│       └── api.js
+└── AI_FEATURES_GUIDE.md
+```
+
+## Run it locally
+
+### 1. Start PostgreSQL
+
+Create a PostgreSQL database named `interntrack` first.
+
+### 2. Set up the backend
+
+Create `backend/.env` with your own values:
+
+```env
+DATABASE_URL=postgresql://your_username@localhost:5432/interntrack
+SECRET_KEY=replace_this_with_a_long_random_string
+ACCESS_TOKEN_EXPIRE_MINUTES=60
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Then run:
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python seed_demo_jobs.py
+python -m uvicorn main:app --reload
+```
+
+The API will be available at `http://127.0.0.1:8000`.
+
+### 3. Start the frontend
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local URL Vite prints in the terminal, usually `http://localhost:5173`.
+
+## How the AI parts work
+
+The job-fit checker uses a simple RAG flow. It turns the user's saved notes and the pasted job description into embeddings, finds the most relevant note snippets, and asks Gemini for a match score and suggestions.
+
+For internship search, each result gets a score out of 100:
+
+- up to 60 points for semantic similarity
+- up to 25 points for matching skills
+- up to 15 points for matching saved preferences
+
+The chat assistant can call four simple backend tools: search listings, read the user's preferences, read tracked applications, and save a listing. Only the latest 10 messages are sent back to Gemini, so the conversation stays small and predictable.
+
+There is a more detailed explanation, including interview questions and answers, in [AI_FEATURES_GUIDE.md](AI_FEATURES_GUIDE.md).
+
+## Useful commands
+
+Run the offline AI feature tests:
+
+```bash
+cd backend
+source .venv/bin/activate
+python -m unittest discover -s tests -v
+```
+
+Run the small search evaluation script:
+
+```bash
+cd backend
+source .venv/bin/activate
+python evaluate_search.py
+```
+
+## Notes
+
+- The 120 internship listings are synthetic demo data made for this project.
+- Embeddings are stored as JSON and compared in Python. I did not use a vector database to keep the project easier to understand.
+- `.env` files are ignored by Git, so API keys and database credentials are not pushed to GitHub.

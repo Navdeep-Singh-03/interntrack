@@ -32,15 +32,11 @@ def cosine_similarity(first_vector, second_vector):
 
 
 def analyze_job_fit(job_description, notes):
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=503, detail="Job-Fit Assistant is not configured yet. Add GEMINI_API_KEY to the backend environment.")
-
     chunks = split_into_chunks(notes)
     if not chunks:
         raise HTTPException(status_code=400, detail="Add at least one profile note before running the analysis.")
 
-    client = genai.Client(api_key=api_key)
+    client = get_gemini_client()
 
     # Each short text gets one embedding vector. Keeping this as a small loop is
     # easy to read and is enough for a student's profile notes.
@@ -70,7 +66,7 @@ Return JSON only with this exact shape:
 Use a realistic 0-100 score. Do not claim the candidate has a skill unless it appears in the context."""
 
     response = client.models.generate_content(
-       model="gemini-3.5-flash-lite",
+        model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         contents=prompt,
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
@@ -85,3 +81,27 @@ def get_embedding(client, text):
         contents=text,
     )
     return response.embeddings[0].values
+
+
+def get_gemini_client():
+    """One shared API-key check for the existing RAG feature and the new AI agent."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="AI features are not configured yet. Add GEMINI_API_KEY to the backend environment.")
+    return genai.Client(api_key=api_key)
+
+
+def embed_text(text):
+    """Create one embedding vector using the same Gemini embedding model as Job-Fit."""
+    return get_embedding(get_gemini_client(), text)
+
+
+def embed_many(texts):
+    """Embed a small list in one request; used only by the demo job seed script."""
+    # Keep the client alive for the entire request.
+    client = get_gemini_client()
+    response = client.models.embed_content(
+        model="gemini-embedding-001",
+        contents=texts,
+    )
+    return [item.values for item in response.embeddings]

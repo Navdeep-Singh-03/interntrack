@@ -69,3 +69,60 @@ class JobFitResponse(BaseModel):
     missing_skills: list[str]
     suggestions: list[str]
     retrieved_note_titles: list[str]
+
+
+class PreferencesUpdate(BaseModel):
+    skills: str = Field(default="", max_length=2000)
+    graduation_year: Optional[int] = Field(default=None, ge=2024, le=2035)
+    preferred_roles: str = Field(default="", max_length=1000)
+    preferred_locations: str = Field(default="", max_length=1000)
+    minimum_stipend: Optional[int] = Field(default=None, ge=0, le=1000000)
+
+
+class PreferencesResponse(PreferencesUpdate):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ListingCreate(BaseModel):
+    company: str = Field(min_length=1, max_length=120)
+    role: str = Field(min_length=1, max_length=120)
+    description: str = Field(min_length=30, max_length=10000)
+    required_skills: list[str] = Field(min_length=1, max_length=30)
+    location: str = Field(min_length=1, max_length=120)
+    graduation_year: Optional[int] = Field(default=None, ge=2024, le=2035)
+    stipend: int = Field(ge=0, le=1000000)
+    deadline: Optional[date] = None
+
+
+class ListingResponse(ListingCreate):
+    id: int
+    is_demo_data: bool
+    match_score: Optional[int] = None
+    matching_skills: list[str] = []
+    explanation: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class JobSearchRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=1000)
+    location: Optional[str] = Field(default=None, max_length=120)
+    graduation_year: Optional[int] = Field(default=None, ge=2024, le=2035)
+    minimum_stipend: Optional[int] = Field(default=None, ge=0, le=1000000)
+    limit: int = Field(default=5, ge=1, le=10)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=3000)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+
+
+class ChatMessageResponse(BaseModel):
+    id: int
+    role: str
+    content: str
+
+    model_config = ConfigDict(from_attributes=True)
