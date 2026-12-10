@@ -126,6 +126,29 @@ h2 {
   margin: -10px 0 20px;
 }
 
+.demo-account {
+  border: 1px solid #d5ddd6;
+  border-radius: 10px;
+  background: #f7faf7;
+  padding: 12px;
+  margin: -8px 0 20px;
+  color: #41554d;
+  font-size: 0.86rem;
+}
+
+.demo-account strong {
+  color: #285e51;
+}
+
+.demo-account p {
+  line-height: 1.6;
+  margin: 6px 0 10px;
+}
+
+.demo-account code {
+  color: #1d6959;
+}
+
 /* Forms */
 label {
   display: block;

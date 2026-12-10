@@ -18,11 +18,20 @@ export default function AuthPage({ onAuthenticated }) {
     } catch (err) { setError(err.message); } finally { setIsLoading(false); }
   }
   function switchMode() { setIsRegistering(!isRegistering); setError(""); }
+  function useDemoAccount() {
+    setForm({ name: "", email: "tom@email.com", password: "Tom@1234" });
+    setError("");
+  }
 
   return <main className="auth-page"><section className="auth-card">
     <p className="eyebrow">InternTrack</p><h1>{isRegistering ? "Create your account" : "Welcome back"}</h1>
     <p className="subtext">{isRegistering ? "Start organizing your internship applications." : "Log in to view your application tracker."}</p>
     <p className="demo-note">Demo note: the free API can take up to one minute to wake up on the first request.</p>
+    {!isRegistering && <section className="demo-account">
+      <strong>Demo account</strong>
+      <p>Email: <code>tom@email.com</code><br />Password: <code>Tom@1234</code></p>
+      <button type="button" className="secondary" onClick={useDemoAccount}>Use demo account</button>
+    </section>}
     {error && <p className="alert error">{error}</p>}
     <form onSubmit={submit}>
       {isRegistering && <><label>Name</label><input name="name" value={form.name} onChange={change} required /></>}{/*name only when registering */}
